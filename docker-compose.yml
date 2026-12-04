@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: marketsphere
+      POSTGRES_PASSWORD: marketsphere_dev
+      POSTGRES_DB: marketsphere
+    ports: ["5433:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data", "./apps/api/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marketsphere -d marketsphere"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  api:
+    build: ./apps/api
+    environment:
+      PORT: 4000
+      DATABASE_URL: postgres://marketsphere:marketsphere_dev@db:5432/marketsphere
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-local_dev_only_change_me}
+      ANALYTICS_URL: http://analytics:8000
+      WEB_ORIGIN: http://localhost:3000
+    ports: ["4000:4000"]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  analytics:
+    build: ./services/analytics
+    ports: ["8000:8000"]
+  web:
+    build: ./apps/web
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    ports: ["3000:3000"]
+    depends_on: [api]
+volumes:
+  pgdata:

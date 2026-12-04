@@ -1,0 +1,42 @@
+openapi: 3.0.3
+info:
+  title: MarketSphere Commerce API
+  version: 1.0.0
+servers:
+  - url: http://localhost:4000
+paths:
+  /health:
+    get:
+      summary: API and database health
+      responses:
+        '200': {description: Healthy}
+  /api/auth/login:
+    post:
+      summary: Authenticate user and issue JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [email, password], properties: {email: {type: string, format: email}, password: {type: string}}}
+      responses:
+        '200': {description: Authenticated}
+        '401': {description: Invalid credentials}
+  /api/products:
+    get:
+      summary: Search catalog
+      parameters:
+        - {in: query, name: q, schema: {type: string}}
+        - {in: query, name: category, schema: {type: string}}
+        - {in: query, name: page, schema: {type: integer, default: 1}}
+      responses:
+        '200': {description: Product page}
+  /api/checkout:
+    post:
+      summary: Transactional checkout with sandbox payment
+      security: [{bearerAuth: []}]
+      responses:
+        '201': {description: Order and sandbox payment}
+        '409': {description: Insufficient stock}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
